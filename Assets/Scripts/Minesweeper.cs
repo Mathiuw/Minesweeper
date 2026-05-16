@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
@@ -13,7 +14,7 @@ public class Minesweeper : MonoBehaviour
     private Tilemap _tilemap;
     private Camera _camera;
     
-    // -1 = Empty, 0 = Bomb, 1-8 = number cell
+    // -1 = Empty, 0 = Bomb
     private readonly int[,] _cells = new int[CellRows, CellColumns];
     
     // Tile Bases
@@ -25,11 +26,11 @@ public class Minesweeper : MonoBehaviour
     private void Awake()
     {
         _tilemap =  GetComponent<Tilemap>();
-        _camera = Camera.main;
     }
 
     private void Start()
     {
+        _camera = Camera.main;
         SetupBoard();
     }
 
@@ -37,11 +38,19 @@ public class Minesweeper : MonoBehaviour
     {
         Vector3Int cellCoords = _tilemap.WorldToCell(_camera.ScreenToWorldPoint(Mouse.current.position.ReadValue()));
         // print(cellCoords);
+
+        Vector2Int index = CellCoordsToIndex(cellCoords);
+        
+        if (index.x < 0 || index.y < 0 ||  index.x >= _cells.GetLength(0) || index.y >= _cells.GetLength(1))
+        {
+            // Debug.LogWarning("Mouse out of bounds");
+            return;
+        }
         
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
             bool containsBomb = Enumerable.Any(Enumerable.Cast<int>(_cells), cell => cell == 0);
-            Vector2Int index = CellCoordsToIndex(cellCoords);
+            
             
             if (!containsBomb)
             {
@@ -87,7 +96,7 @@ public class Minesweeper : MonoBehaviour
             }
         }
 
-        PrintCells();
+        // PrintCells();
     }
 
     private void SetupMines()
@@ -174,11 +183,12 @@ public class Minesweeper : MonoBehaviour
         }
     }
     
-    private int CheckForBombsAround(Vector3Int cellCoords)
+    private void CheckForBombsAround(Vector3Int cellCoords)
     {
-        if (_tilemap.GetTile(cellCoords) != hiddenTileBase) return 0;
-        
+        if (_tilemap.GetTile(cellCoords) != hiddenTileBase) return;
+
         int bombCount = 0;
+        List<Vector3Int> emptyCoords = new();
         Vector2Int index = CellCoordsToIndex(cellCoords);
         
         for (int x = -1; x <= 1; x++)
@@ -186,13 +196,15 @@ public class Minesweeper : MonoBehaviour
             for (int y = -1; y <= 1; y++)
             {
                 Vector2Int aroundIndex = new Vector2Int(index.x + x, index.y + y);
-                aroundIndex.Clamp(Vector2Int.zero, new Vector2Int(_cells.GetLength(0), _cells.GetLength(1)));
+                // aroundIndex.Clamp(Vector2Int.zero, new Vector2Int(_cells.GetLength(0), _cells.GetLength(1)));
                 
+                if (aroundIndex.x >= _cells.GetLength(0) || aroundIndex.y >= _cells.GetLength(1)) continue;
+                if (aroundIndex.x < 0 || aroundIndex.y < 0) continue;
                 if (x == 0 && y == 0) continue;
                 if (aroundIndex == index) continue;
                 if (aroundIndex == Vector2Int.zero) continue;
                 
-                print($"around index: {aroundIndex}, for indexes: {x}, {y}");
+                // print($"around index: {aroundIndex}, for indexes: {x}, {y}");
                 
                 if (CheckForBomb(aroundIndex))
                 {
@@ -200,15 +212,20 @@ public class Minesweeper : MonoBehaviour
                 }
                 else
                 {
-                    CheckForBombsAround(new Vector3Int(cellCoords.x + x, cellCoords.y + y, 0));
+                    emptyCoords.Add(new Vector3Int(cellCoords.x + x, cellCoords.y + y, 0));
                 }
             }
         }
         
         // Set the tile according to the number of bombs around
         _tilemap.SetTile(cellCoords, numbersTileBase[bombCount]);
-        print($"Tile: {cellCoords} of Index: {index}, has {bombCount} number of bombs around");
+        print($"Tile: {cellCoords} of Index: {index}, has {bombCount} bombs around");
+
+        if (bombCount != 0) return;
         
-        return bombCount;
+        foreach (Vector3Int emptyCoord in emptyCoords)
+        {
+            CheckForBombsAround(emptyCoord);
+        }
     }
 }
