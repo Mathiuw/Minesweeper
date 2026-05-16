@@ -18,7 +18,6 @@ public class Minesweeper : MonoBehaviour
     
     // Tile Bases
     public TileBase hiddenTileBase;
-    public TileBase revealedTileBase;
     public TileBase bombTileBase;
     public TileBase flagTileBase;
     public TileBase[] numbersTileBase;
@@ -120,73 +119,96 @@ public class Minesweeper : MonoBehaviour
         print(cellsString);
     }
 
-    private Vector2Int CellCoordsToIndex(Vector3Int cellCoords)
+    private static Vector2Int CellCoordsToIndex(Vector3Int cellCoords)
     {
         return new Vector2Int(cellCoords.x + CellRows/2, cellCoords.y + CellColumns/2);
     }
     
     private void RevealCell(Vector3Int cellCoords)
     {
-        if(_tilemap.GetTile(cellCoords) == flagTileBase) return;
-        
-        Vector2Int index = CellCoordsToIndex(cellCoords);
-        print(index);
-        
-        switch (_cells[index.x, index.y])
+        if (_tilemap.GetTile(cellCoords) != hiddenTileBase) return;
+
+        if (!CheckForBomb(cellCoords))
         {
-            case -1:
-                _tilemap.SetTile(cellCoords, revealedTileBase);
-                CheckForBombsAround(cellCoords);
-                break;
-            case  0:
-                _tilemap.SetTile(cellCoords, bombTileBase);
-                GameOver();
-                break;
+            CheckForBombsAround(cellCoords);
+        }
+        else
+        {
+            _tilemap.SetTile(cellCoords, bombTileBase);
+            GameOver();
         }
     }
 
-    private void GameOver()
+    private static void GameOver()
     {
         print("Game Over");
     }
 
+    private bool CheckForBomb(Vector3Int cellCoords)
+    {
+        Vector2Int index = CellCoordsToIndex(cellCoords);
+
+        switch (_cells[index.x, index.y])
+        {
+            case -1:
+                return false;
+            case 0:
+                return true;
+            default:
+                Debug.LogError("cell number not valid");
+                return false;
+        }
+    }
+    
+    private bool CheckForBomb(Vector2Int index)
+    {
+        switch (_cells[index.x, index.y])
+        {
+            case -1:
+                return false;
+            case 0:
+                return true;
+            default:
+                Debug.LogError("cell number not valid");
+                return false;
+        }
+    }
+    
     private int CheckForBombsAround(Vector3Int cellCoords)
     {
-        if (_tilemap.GetTile(cellCoords) != hiddenTileBase)
-        {
-            
-        }
-
-        
+        if (_tilemap.GetTile(cellCoords) != hiddenTileBase) return 0;
         
         int bombCount = 0;
+        Vector2Int index = CellCoordsToIndex(cellCoords);
         
-        for (int x = -1; x < 1; x++)
+        for (int x = -1; x <= 1; x++)
         {
-            for (int y = -1; y < 1; y++)
+            for (int y = -1; y <= 1; y++)
             {
+                Vector2Int aroundIndex = new Vector2Int(index.x + x, index.y + y);
+                aroundIndex.Clamp(Vector2Int.zero, new Vector2Int(_cells.GetLength(0), _cells.GetLength(1)));
+                
                 if (x == 0 && y == 0) continue;
+                if (aroundIndex == index) continue;
+                if (aroundIndex == Vector2Int.zero) continue;
                 
-                Vector2Int index = CellCoordsToIndex(cellCoords);
+                print($"around index: {aroundIndex}, for indexes: {x}, {y}");
                 
-                index.x += x;
-                index.y += y;
-
-                index.x = Mathf.Clamp(index.x, 0, _cells.GetLength(0));
-                index.y = Mathf.Clamp(index.y, 0, _cells.GetLength(1));
-                
-                switch (_cells[index.x, index.y])
+                if (CheckForBomb(aroundIndex))
                 {
-                    case -1:
-                        CheckForBombsAround(new Vector3Int(index.x, index.y, 0));
-                        break;
-                    case 0:
-                        bombCount++;
-                        break;
+                    bombCount++;
+                }
+                else
+                {
+                    CheckForBombsAround(new Vector3Int(cellCoords.x + x, cellCoords.y + y, 0));
                 }
             }
         }
-
+        
+        // Set the tile according to the number of bombs around
+        _tilemap.SetTile(cellCoords, numbersTileBase[bombCount]);
+        print($"Tile: {cellCoords} of Index: {index}, has {bombCount} number of bombs around");
+        
         return bombCount;
     }
 }

@@ -422,10 +422,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Minesweeper
   hiddenTileBase: {fileID: 11400000, guid: f588d74002c57cb4caaa3948b08c23e9, type: 2}
-  revealedTileBase: {fileID: 11400000, guid: baad278e00afb474287cebd970666e4c, type: 2}
   bombTileBase: {fileID: 11400000, guid: 7772540263545044ea7c65ea68febd2a, type: 2}
   flagTileBase: {fileID: 11400000, guid: e79f1144a31c97041b8c782c6428b845, type: 2}
   numbersTileBase:
+  - {fileID: 11400000, guid: baad278e00afb474287cebd970666e4c, type: 2}
   - {fileID: 11400000, guid: 869511ef742058c4faad0e54cd066783, type: 2}
   - {fileID: 11400000, guid: 25864026ed4c3c447ae2c40171e24c36, type: 2}
   - {fileID: 11400000, guid: 34e0d9cb0cddf254b92f34824af2159a, type: 2}
